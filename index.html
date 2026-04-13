@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Canva Clone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Header Toolbar */
+        .toolbar {
+            background: #ffffff;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .tool-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-right: 20px;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        .tool-section:last-child {
+            border-right: none;
+        }
+
+        label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="color"] {
+            width: 40px;
+            height: 32px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            background: white;
+        }
+
+        select {
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            min-width: 120px;
+        }
+
+        input[type="number"] {
+            width: 60px;
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #f0f0f0;
+            border-color: #999;
+        }
+
+        button.primary {
+            background: #2196F3;
+            color: white;
+            border-color: #2196F3;
+        }
+
+        button.primary:hover {
+            background: #1976D2;
+            border-color: #1976D2;
+        }
+
+        button.danger {
+            background: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+
+        button.danger:hover {
+            background: #d32f2f;
+            border-color: #d32f2f;
+        }
+
+        /* Main Canvas Area */
+        .canvas-area {
+            flex: 1;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            overflow: auto;
+        }
+
+        #board {
+            width: 100%;
+            height: 100%;
+            max-width: 1200px;
+            max-height: 800px;
+            background: white;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Text Elements */
+        .text-element {
+            position: absolute;
+            padding: 8px;
+            min-width: 50px;
+            min-height: 30px;
+            border: 1px solid transparent;
+            cursor: move;
+            font-size: 16px;
+            color: #333;
+            background: transparent;
+            outline: none;
+            user-select: none;
+            line-height: 1.4;
+        }
+
+        .text-element:hover {
+            border-color: #2196F3;
+        }
+
+        .text-element.selected {
+            border-color: #2196F3;
+            background: rgba(33, 150, 243, 0.05);
+        }
+
+        .text-element.editing {
+            cursor: text;
+            user-select: text;
+            border-style: solid;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        /* Resize Handles */
+        .resize-handle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #2196F3;
+            border: 2px solid white;
+            border-radius: 50%;
+            display: none;
+            z-index: 10;
+        }
+
+        .text-element.selected .resize-handle {
+            display: block;
+        }
+
+        .resize-handle.nw { top: -5px; left: -5px; cursor: nw-resize; }
+        .resize-handle.ne { top: -5px; right: -5px; cursor: ne-resize; }
+        .resize-handle.sw { bottom: -5px; left: -5px; cursor: sw-resize; }
+        .resize-handle.se { bottom: -5px; right: -5px; cursor: se-resize; }
+
+        /* Delete Button */
+        .delete-btn {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 20px;
+            height: 20px;
+            background: #f44336;
+            color: white;
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            z-index: 11;
+        }
+
+        .text-element.selected .delete-btn {
+            display: flex;
+        }
+
+        /* Bottom Bar */
+        .bottom-bar {
+            background: #ffffff;
+            border-top: 1px solid #e0e0e0;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .info {
+            color: #666;
+            font-size: 13px;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Font Classes */
+        .font-arial { font-family: Arial, sans-serif; }
+        .font-times { font-family: 'Times New Roman', serif; }
+        .font-courier { font-family: 'Courier New', monospace; }
+        .font-georgia { font-family: Georgia, serif; }
+        .font-verdana { font-family: Verdana, sans-serif; }
+        .font-impact { font-family: Impact, sans-serif; }
+        .font-comic { font-family: 'Comic Sans MS', cursive; }
+        .font-tahoma { font-family: Tahoma, sans-serif; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="tool-section">
+                <label>Board</label>
+                <input type="color" id="bgColor" value="#ffffff" title="Board color">
+            </div>
+            
+            <div class="tool-section">
+                <label>Text Color</label>
+                <input type="color" id="textColor" value="#333333" title="Text color">
+            </div>
+            
+            <div class="tool-section">
+                <label>Font</label>
+                <select id="fontFamily">
+                    <option value="font-arial">Arial</option>
+                    <option value="font-times">Times New Roman</option>
+                    <option value="font-courier">Courier New</option>
+                    <option value="font-georgia">Georgia</option>
+                    <option value="font-verdana">Verdana</option>
+                    <option value="font-impact">Impact</option>
+                    <option value="font-comic">Comic Sans MS</option>
+                    <option value="font-tahoma">Tahoma</option>
+                </select>
+            </div>
+            
+            <div class="tool-section">
+                <label>Size</label>
+                <input type="number" id="fontSize" value="16" min="8" max="120" title="Font size">
+            </div>
+            
+            <div class="tool-section">
+                <button class="primary" onclick="addText()">+ Add Text</button>
+                <button class="danger" onclick="clearBoard()">Clear</button>
+            </div>
+        </div>
+
+        <!-- Canvas Area -->
+        <div class="canvas-area">
+            <div id="board"></div>
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="bottom-bar">
+            <div class="info">
+                Click board to add text • Drag to move • Double-click to edit • Drag corners to resize
+            </div>
+            <div class="export-buttons">
+                <button onclick="exportAsImage()">Export PNG</button>
+                <button onclick="exportAsJSON()">Export JSON</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedElement = null;
+        let isDragging = false;
+        let isResizing = false;
+        let resizeHandle = null;
+        let dragOffset = { x: 0, y: 0 };
+        let initialSize = { width: 0, height: 0 };
+        let initialPos = { x: 0, y: 0 };
+        let textCount = 0;
+
+        const board = document.getElementById('board');
+        const bgColorPicker = document.getElementById('bgColor');
+        const textColorPicker = document.getElementById('textColor');
+        const fontFamilySelect = document.getElementById('fontFamily');
+        const fontSizeInput = document.getElementById('fontSize');
+
+        // Change board background
+        bgColorPicker.addEventListener('input', (e) => {
+            board.style.backgroundColor = e.target.value;
+        });
+
+        // Update selected text properties
+        textColorPicker.addEventListener('input', updateSelectedText);
+        fontFamilySelect.addEventListener('change', updateSelectedText);
+        fontSizeInput.addEventListener('input', updateSelectedText);
+
+        function updateSelectedText() {
+            if (selectedElement && !selectedElement.isContentEditable) {
+                selectedElement.style.color = textColorPicker.value;
+                selectedElement.className = selectedElement.className.replace(/font-\w+/g, '').trim();
+                selectedElement.classList.add(fontFamilySelect.value);
+                selectedElement.style.fontSize = fontSizeInput.value + 'px';
+            }
+        }
+
+        // Add new text element
+        function addText() {
+            textCount++;
+            const textEl = document.createElement('div');
+            textEl.className = 'text-element font-arial';
+            textEl.id = `text-${textCount}`;
+            textEl.contentEditable = false;
+            textEl.innerText = 'Double click to edit';
+            textEl.style.color = textColorPicker.value;
+            textEl.style.fontSize = fontSizeInput.value + 'px';
+            
+            // Center position
+            const boardRect = board.getBoundingClientRect();
+            const posX = (boardRect.width / 2) - 100;
+            const posY = (boardRect.height / 2) - 20;
+            
+            textEl.style.left = posX + 'px';
+            textEl.style.top = posY + 'px';
+            
+            // Add resize handles
+            const handles = ['nw', 'ne', 'sw', 'se'];
+            handles.forEach(pos => {
+                const handle = document.createElement('div');
+                handle.className = `resize-handle ${pos}`;
+                handle.addEventListener('mousedown', (e) => startResize(e, pos));
+                textEl.appendChild(handle);
+            });
+            
+            // Add delete button
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.innerHTML = '×';
+            deleteBtn.onclick = (e) => {
+                e.stopPropagation();
+                textEl.remove();
+                selectedElement = null;
+            };
+            textEl.appendChild(deleteBtn);
+            
+            // Event listeners
+            textEl.addEventListener('mousedown', startDrag);
+            textEl.addEventListener('dblclick', startEdit);
+            textEl.addEventListener('blur', endEdit);
+            textEl.addEventListener('click', selectElement);
+            
+            board.appendChild(textEl);
+            selectElement({ target: textEl });
+        }
+
+        // Select element
+        function selectElement(e) {
+            if (e.target.classList.contains('delete-btn') || e.target.classList.contains('resize-handle')) return;
+            
+            document.querySelectorAll('.text-element').forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+            if (e.target.classList.contains('text-element')) {
+                e.target.classList.add('selected');
+                selectedElement = e.target;
+                
+                // Update toolbar to match selected element
+                textColorPicker.value = rgbToHex(e.target.style.color) || '#333333';
+                fontSizeInput.value = parseInt(e.target.style.fontSize) || 16;
+                
+                const fontClass = Array.from(e.target.classList).find(c => c.startsWith('font-'));
+                if (fontClass) fontFamilySelect.value = fontClass;
+            }
+        }
+
+        // Start dragging
+        function startDrag(e) {
+            if (e.target.classList.contains('delete-btn') || e.target.classList.contains('resize-handle')) return;
+            if (e.target.isContentEditable) return;
+            
+            isDragging = true;
+            selectedElement = e.target;
+            const rect = e.target.getBoundingClientRect();
+            dragOffset.x = e.clientX - rect.left;
+            dragOffset.y = e.clientY - rect.top;
+            e.target.style.cursor = 'grabbing';
+            e.preventDefault();
+        }
+
+        // Start resizing
+        function startResize(e, handle) {
+            e.stopPropagation();
+            isResizing = true;
+            resizeHandle = handle;
+            selectedElement = e.target.parentElement;
+            
+            const rect = selectedElement.getBoundingClientRect();
+            initialSize.width = rect.width;
+            initialSize.height = rect.height;
+            initialPos.x = e.clientX;
+            initialPos.y = e.clientY;
+            e.preventDefault();
+        }
+
+        // Handle mouse move
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging && selectedElement) {
+                const boardRect = board.getBoundingClientRect();
+                let newX = e.clientX - boardRect.left - dragOffset.x;
+                let newY = e.clientY - boardRect.top - dragOffset.y;
+                
+                newX = Math.max(0, Math.min(newX, boardRect.width - selectedElement.offsetWidth));
+                newY = Math.max(0, Math.min(newY, boardRect.height - selectedElement.offsetHeight));
+                
+                selectedElement.style.left = newX + 'px';
+                selectedElement.style.top = newY + 'px';
+            }
+            
+            if (isResizing && selectedElement) {
+                const deltaX = e.clientX - initialPos.x;
+                const deltaY = e.clientY - initialPos.y;
+                
+                let newWidth = initialSize.width;
+                let newHeight = initialSize.height;
+                
+                if (resizeHandle.includes('e')) newWidth = initialSize.width + deltaX;
+                if (resizeHandle.includes('w')) {
+                    newWidth = initialSize.width - deltaX;
+                    selectedElement.style.left = (parseInt(selectedElement.style.left) + deltaX) + 'px';
+                }
+                if (resizeHandle.includes('s')) newHeight = initialSize.height + deltaY;
+                if (resizeHandle.includes('n')) {
+                    newHeight = initialSize.height - deltaY;
+                    selectedElement.style.top = (parseInt(selectedElement.style.top) + deltaY) + 'px';
+                }
+                
+                selectedElement.style.width = Math.max(50, newWidth) + 'px';
+                selectedElement.style.height = Math.max(30, newHeight) + 'px';
+            }
+        });
+
+        // Stop all actions
+        document.addEventListener('mouseup', () => {
+            if (selectedElement) {
+                selectedElement.style.cursor = 'move';
+            }
+            isDragging = false;
+            isResizing = false;
+            resizeHandle = null;
+        });
+
+        // Start editing
+        function startEdit(e) {
+            e.stopPropagation();
+            e.target.contentEditable = true;
+            e.target.classList.add('editing');
+            e.target.focus();
+            
+            if (e.target.innerText === 'Double click to edit') {
+                document.execCommand('selectAll', false, null);
+            }
+        }
+
+        // End editing
+        function endEdit(e) {
+            e.target.contentEditable = false;
+            e.target.classList.remove('editing');
+            if (e.target.innerText.trim() === '') {
+                e.target.innerText = 'Double click to edit';
+            }
+        }
+
+        // Clear board
+        function clearBoard() {
+            if (confirm('Clear all elements?')) {
+                document.querySelectorAll('.text-element').forEach(el => el.remove());
+                board.style.backgroundColor = '#ffffff';
+                bgColorPicker.value = '#ffffff';
+                selectedElement = null;
+            }
+        }
+
+        // Export as PNG
+        function exportAsImage() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const boardRect = board.getBoundingClientRect();
+            
+            canvas.width = boardRect.width;
+            canvas.height = boardRect.height;
+            
+            // Background
+            ctx.fillStyle = board.style.backgroundColor || '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Text elements
+            document.querySelectorAll('.text-element').forEach(el => {
+                const x = parseInt(el.style.left);
+                const y = parseInt(el.style.top);
+                const width = parseInt(el.style.width) || el.offsetWidth;
+                const height = parseInt(el.style.height) || el.offsetHeight;
+                
+                ctx.fillStyle = el.style.color || '#333333';
+                const fontSize = parseInt(el.style.fontSize) || 16;
+                const fontFamily = getComputedStyle(el).fontFamily;
+                ctx.font = `${fontSize}px ${fontFamily}`;
+                ctx.textBaseline = 'top';
+                
+                // Word wrap
+                const text = el.innerText.replace('×', '').trim();
+                const words = text.split(' ');
+                let line = '';
+                let lineY = y + 8;
+                
+                for (let n = 0; n < words.length; n++) {
+                    const testLine = line + words[n] + ' ';
+                    const metrics = ctx.measureText(testLine);
+                    const testWidth = metrics.width;
+                    
+                    if (testWidth > width - 16 && n > 0) {
+                        ctx.fillText(line, x + 8, lineY);
+                        line = words[n] + ' ';
+                        lineY += fontSize * 1.4;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                ctx.fillText(line, x + 8, lineY);
+            });
+            
+            const link = document.createElement('a');
+            link.download = 'design.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        // Export as JSON
+        function exportAsJSON() {
+            const data = {
+                backgroundColor: board.style.backgroundColor || '#ffffff',
+                elements: []
+            };
+            
+            document.querySelectorAll('.text-element').forEach(el => {
+                const fontClass = Array.from(el.classList).find(c => c.startsWith('font-'));
+                data.elements.push({
+                    text: el.innerText.replace('×', '').trim(),
+                    x: parseInt(el.style.left),
+                    y: parseInt(el.style.top),
+                    width: parseInt(el.style.width) || el.offsetWidth,
+                    height: parseInt(el.style.height) || el.offsetHeight,
+                    color: el.style.color || '#333333',
+                    fontSize: parseInt(el.style.fontSize) || 16,
+                    fontFamily: fontClass || 'font-arial'
+                });
+            });
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const link = document.createElement('a');
+            link.download = 'design.json';
+            link.href = URL.createObjectURL(blob);
+            link.click();
+        }
+
+        // Click board to deselect
+        board.addEventListener('click', (e) => {
+            if (e.target === board) {
+                document.querySelectorAll('.text-element').forEach(el => {
+                    el.classList.remove('selected');
+                });
+                selectedElement = null;
+            }
+        });
+
+        // Delete key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Delete' && selectedElement && !selectedElement.isContentEditable) {
+                selectedElement.remove();
+                selectedElement = null;
+            }
+        });
+
+        // Helper: RGB to Hex
+        function rgbToHex(rgb) {
+            if (!rgb || rgb.startsWith('#')) return rgb;
+            const values = rgb.match(/\d+/g);
+            if (!values) return '#333333';
+            return '#' + values.map(x => {
+                const hex = parseInt(x).toString(16);
+                return hex.length === 1 ? '0' + hex : hex;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
